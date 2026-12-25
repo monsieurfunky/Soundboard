@@ -63,6 +63,7 @@ const wekker=(sr,S)=>{const a=new Float32Array((S+3.2)*sr);
   let k=0;for(let t=0;t<S-.01;t+=t>=S-10?.25:.5,k++){const s=Math.round(t*sr),f=k%2?1500:2100;
     for(let i=0;i<.05*sr;i++){const u=i/sr;a[s+i]+=.85*Math.exp(-u*110)*(Math.sin(TAU*f*u)+.5*Math.sin(TAU*f*2.3*u)+.5*(Math.random()*2-1)*Math.exp(-u*300))}}
   a.set(tijdOm(sr).subarray(0,a.length-S*sr),S*sr);return norm(a)};
+const VOL=.5,zacht=a=>a.map(x=>x*VOL); /* volume van alle geluiden: 1 = maximaal */
 const wav=(a,sr)=>{const v=new DataView(new ArrayBuffer(44+a.length*2)),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
   w(0,'RIFF');v.setUint32(4,36+a.length*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
   v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,a.length*2,true);
@@ -71,11 +72,11 @@ const wav=(a,sr)=>{const v=new DataView(new ArrayBuffer(44+a.length*2)),w=(o,s)=
 /* --- bediening --- */
 const $=i=>document.getElementById(i),A={},btns=[...document.querySelectorAll('[data-s]')];
 let S=60;try{S=[30,60,90].includes(+localStorage.kqs)?+localStorage.kqs:60}catch{}
-const load=(id,a,sr)=>{const p=A[id]||(A[id]=new Audio());if(p.src)URL.revokeObjectURL(p.src);p.preload='auto';p.src=URL.createObjectURL(wav(a,sr));p.load()};
+const load=(id,a,sr)=>{a=zacht(a);const p=A[id]||(A[id]=new Audio());if(p.src)URL.revokeObjectURL(p.src);p.preload='auto';p.src=URL.createObjectURL(wav(a,sr));p.load()};
 /* korte geluiden: Web Audio, kant-en-klaar in het geheugen */
 try{navigator.audioSession.type='playback'}catch{}
 const B={},N={},R={};let ctx=null; /* B: samples, N: wat nu klinkt, R: reserve via <audio> */
-const buf=(id,a)=>{B[id]=a;const p=R[id]||(R[id]=new Audio());if(p.src)URL.revokeObjectURL(p.src);p.preload='auto';p.src=URL.createObjectURL(wav(a,44100));p.onended=()=>cut(id)};
+const buf=(id,a)=>{a=zacht(a);B[id]=a;const p=R[id]||(R[id]=new Audio());if(p.src)URL.revokeObjectURL(p.src);p.preload='auto';p.src=URL.createObjectURL(wav(a,44100));p.onended=()=>cut(id)};
 const weg=()=>{const c=ctx;ctx=null;for(const k in N)N[k]=null;if(c)c.close().catch(()=>{})};
 /* pas aanmaken tijdens een echte tik, anders start iOS hem soms niet */
 const wake=()=>{if(ctx&&ctx.state=='closed')ctx=null;
